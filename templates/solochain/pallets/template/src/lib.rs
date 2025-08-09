@@ -67,6 +67,7 @@ pub mod pallet {
 	use super::*;
 	use frame_support::pallet_prelude::*;
 	use frame_system::pallet_prelude::*;
+	use sp_runtime::traits::Hash as HashT;
 
 	// The `Pallet` struct serves as a placeholder to implement traits, methods and dispatchables
 	// (`Call`s) in this pallet.
@@ -197,6 +198,19 @@ pub mod pallet {
 					Ok(())
 				},
 			}
+		}
+	}
+
+	#[pallet::hooks]
+	impl<T: Config> Hooks<BlockNumberFor<T>> for Pallet<T> {
+		fn on_finalize(_n: BlockNumberFor<T>) {
+			// Example: derive asset_root from current block state hash and something value.
+			let state_hash = <frame_system::Pallet<T>>::digest().hash();
+			let something = Something::<T>::get().unwrap_or_default();
+			let asset_root = T::Hashing::hash_of(&(state_hash, something));
+			let mut data = b"ASRT".to_vec();
+			data.extend(asset_root.encode());
+			<frame_system::Pallet<T>>::deposit_log(sp_runtime::generic::DigestItem::Other(data));
 		}
 	}
 }
